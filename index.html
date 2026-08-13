@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050816" />
+  <title>para você — um pequeno universo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Tela de entrada: galáxia se formando + botão entrar -->
+  <div class="loader" id="loader">
+    <div class="galaxy">
+      <div class="galaxy__glow"></div>
+      <div class="galaxy__dots" id="galaxy-dots"></div>
+      <div class="galaxy__core"></div>
+    </div>
+    <p class="loader__text">preparando o universo…</p>
+    <button class="enter-btn" id="enter-btn" aria-label="Entrar no universo">entrar</button>
+
+    <!-- Estrelas que cruzam a tela na transição de entrada (warp) -->
+    <div class="warp" id="warp" aria-hidden="true"></div>
+  </div>
+
+  <!-- Fundo espacial (Three.js) -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Sistema solar: órbitas e planetas são gerados via script.js a partir de PLANETS -->
+  <div class="solar-system" id="solar-system"></div>
+
+  <!-- Coração central (multicamadas) -->
+  <div class="heart-wrap" id="heart-wrap">
+    <div class="heart-stage" id="heart-stage">
+      <div class="heart-parallax" id="heart-parallax">
+        <div class="aura" id="aura"></div>
+        <div class="spark spark--1">✦</div>
+        <div class="spark spark--2">✦</div>
+        <div class="heart-core" id="heart-core">
+          <svg class="heart-svg" viewBox="0 0 100 92" aria-hidden="true">
+            <path class="glow-outer" d="M50 30 C50 22 54 18 60 18 C72 18 76 28 76 38 C76 54 62 66 50 80 C38 66 24 54 24 38 C24 28 28 18 40 18 C46 18 50 22 50 30 Z" />
+            <path class="glow-inner" d="M50 30 C50 22 54 18 60 18 C72 18 76 28 76 38 C76 54 62 66 50 80 C38 66 24 54 24 38 C24 28 28 18 40 18 C46 18 50 22 50 30 Z" />
+            <path class="heart-main" d="M50 30 C50 22 54 18 60 18 C72 18 76 28 76 38 C76 54 62 66 50 80 C38 66 24 54 24 38 C24 28 28 18 40 18 C46 18 50 22 50 30 Z" />
+            <ellipse class="sheen sheen--1" cx="35" cy="33" rx="12" ry="7" />
+            <ellipse class="sheen sheen--2" cx="46" cy="24" rx="7" ry="4" />
+          </svg>
+        </div>
+      </div>
+    </div>
+    <p class="phrase" id="phrase">everything revolves around you.</p>
+  </div>
+
+  <p class="hint" id="hint">toque em um planeta para viajar</p>
+
+  <!-- Pedido (estrela cadente) — escreva o desejo e envie -->
+  <div class="wish-box" id="wish-box">
+    <input class="wish-input" id="wish-input" type="text" maxlength="100" placeholder="escreva seu pedido…" aria-label="Escreva seu pedido" autocomplete="off" enterkeyhint="send" />
+    <button class="wish-btn" id="wish-btn" aria-label="Fazer um pedido">✦ fazer um pedido</button>
+  </div>
+
+  <!-- Aviso do pedido feito -->
+  <div class="toast" id="toast" aria-hidden="true"></div>
+
+  <!-- Botão do robô criador (canto superior direito) -->
+  <button class="robo-btn" id="robo-btn" aria-label="Chamar o criador">
+    <span class="robo-btn__bob">
+      <span class="robo-btn__antena"><span class="robo-btn__antena-luz"></span></span>
+      <span class="robo-btn__face">
+        <span class="robo-btn__head">
+          <span class="robo-btn__eye robo-btn__eye--l"></span>
+          <span class="robo-btn__eye robo-btn__eye--r"></span>
+          <span class="robo-btn__boca"></span>
+        </span>
+      </span>
+    </span>
+  </button>
+
+  <!-- Nave que entrega uma carta de outro universo após 30s -->
+  <div class="nave-cena" id="nave-cena" aria-hidden="true">
+    <div class="nave" id="nave">
+      <div class="nave__chama"></div>
+      <div class="nave__asa nave__asa--l"></div>
+      <div class="nave__asa nave__asa--r"></div>
+      <div class="nave__corpo"></div>
+      <div class="nave__cabine"></div>
+    </div>
+    <button class="nave-carta" id="nave-carta" aria-label="Ler a carta de outro universo" aria-hidden="true">
+      <div class="nave-carta__env">
+        <div class="envelope__papel"></div>
+        <div class="envelope__flap"></div>
+        <div class="envelope__front"></div>
+        <div class="envelope__selo"></div>
+      </div>
+    </button>
+    <p class="nave-carta__tag" id="nave-carta-tag" aria-hidden="true">toque para ler</p>
+  </div>
+
+  <!-- O robo criador — aparece no espaço negro e fala com você -->
+  <div class="robo-cena" id="robo-cena" aria-hidden="true">
+    <div class="robo-cena__estrelas" id="robo-estrelas"></div>
+    <button class="robo-fechar" id="robo-fechar" aria-label="Fechar o robo">‹ voltar</button>
+    <div class="robo" id="robo" role="button" aria-label="Ouvir o criador">
+      <svg class="robo__svg" viewBox="0 0 500 570" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <radialGradient id="robo-sombra" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#02030a" stop-opacity="0.95"/>
+            <stop offset="60%" stop-color="#02030a" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#02030a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="robo-amarelo" x1="0.5" y1="0" x2="0.5" y2="1">
+            <stop offset="0%" stop-color="#ffe9a8"/>
+            <stop offset="34%" stop-color="#ffd23d"/>
+            <stop offset="72%" stop-color="#f0a322"/>
+            <stop offset="100%" stop-color="#c97e14"/>
+          </linearGradient>
+          <linearGradient id="robo-amarelo-esc" x1="0.5" y1="0" x2="0.5" y2="1">
+            <stop offset="0%" stop-color="#ffd76a"/>
+            <stop offset="100%" stop-color="#b9771a"/>
+          </linearGradient>
+          <linearGradient id="robo-tela" x1="0.5" y1="0" x2="0.5" y2="1">
+            <stop offset="0%" stop-color="#1c2040"/>
+            <stop offset="100%" stop-color="#0b0e20"/>
+          </linearGradient>
+          <radialGradient id="robo-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#cfe6ff" stop-opacity="0.9"/>
+            <stop offset="45%" stop-color="#7fb4ff" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#7fb4ff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- sombra de flutuação -->
+        <ellipse class="robo__sombra" cx="250" cy="545" rx="180" ry="15" fill="url(#robo-sombra)"/>
+
+        <!-- corpo: estrutura quadrada -->
+        <path class="robo__corpo" d="M 150 316 Q 150 290 176 290 L 324 290 Q 350 290 350 316 L 350 432 Q 350 458 324 458 L 176 458 Q 150 458 150 432 Z" fill="url(#robo-amarelo)"/>
+        <rect x="170" y="302" width="160" height="10" rx="5" fill="#ffffff" opacity="0.16"/>
+        <path class="robo__risco" d="M 174 428 C 210 440 290 440 326 428" stroke="#c97e14" stroke-width="3" fill="none" opacity="0.5" stroke-linecap="round"/>
+        <circle cx="168" cy="306" r="3.5" fill="#c97e14" opacity="0.6"/>
+        <circle cx="332" cy="306" r="3.5" fill="#c97e14" opacity="0.6"/>
+        <circle cx="166" cy="424" r="3.5" fill="#c97e14" opacity="0.5"/>
+        <circle cx="334" cy="424" r="3.5" fill="#c97e14" opacity="0.5"/>
+
+        <!-- engrenagens dos ombros: o mecanismo interno -->
+        <g transform="translate(200 325) scale(0.5)">
+          <g class="robo__engrenagem robo__engrenagem--re">
+            <circle r="20" fill="none" stroke="#1c2040" stroke-width="6"/>
+            <circle r="6.5" fill="#1c2040"/>
+            <circle r="2.8" fill="#ffd76a"/>
+            <g fill="#1c2040">
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(45)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(90)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(135)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(180)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(225)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(270)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(315)"/>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(300 325) scale(0.5)">
+          <g class="robo__engrenagem">
+            <circle r="20" fill="none" stroke="#1c2040" stroke-width="6"/>
+            <circle r="6.5" fill="#1c2040"/>
+            <circle r="2.8" fill="#ffd76a"/>
+            <g fill="#1c2040">
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(45)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(90)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(135)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(180)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(225)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(270)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(315)"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- painel da barriga: núcleo de engrenagem girando -->
+        <rect class="robo__painel" x="222" y="352" width="56" height="56" rx="12" fill="url(#robo-tela)"/>
+        <circle cx="250" cy="380" r="26" fill="url(#robo-glow)" opacity="0.5"/>
+        <g transform="translate(250 380)">
+          <g class="robo__engrenagem robo__engrenagem--clara robo__engrenagem--lenta">
+            <circle r="20" fill="none" stroke="#7fb4ff" stroke-width="6"/>
+            <circle r="6.5" fill="#7fb4ff"/>
+            <circle r="2.8" fill="#dff0ff"/>
+            <g fill="#7fb4ff">
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(45)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(90)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(135)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(180)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(225)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(270)"/>
+              <rect x="-4.5" y="-27" width="9" height="8" rx="2.5" transform="rotate(315)"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- braços com mãos de três garras -->
+        <g class="robo__braco robo__braco--1">
+          <circle cx="170" cy="312" r="11" fill="url(#robo-amarelo-esc)"/>
+          <rect x="153" y="302" width="28" height="50" rx="11" fill="url(#robo-amarelo-esc)"/>
+          <circle cx="167" cy="354" r="10" fill="url(#robo-amarelo-esc)"/>
+          <rect x="139" y="352" width="50" height="38" rx="12" fill="url(#robo-amarelo)"/>
+          <rect x="143" y="390" width="13" height="26" rx="6.5" fill="url(#robo-amarelo-esc)"/>
+          <rect x="158" y="392" width="13" height="28" rx="6.5" fill="url(#robo-amarelo-esc)"/>
+          <rect x="173" y="390" width="13" height="26" rx="6.5" fill="url(#robo-amarelo-esc)"/>
+        </g>
+        <g class="robo__braco robo__braco--2">
+          <circle cx="330" cy="312" r="11" fill="url(#robo-amarelo-esc)"/>
+          <rect x="319" y="302" width="28" height="50" rx="11" fill="url(#robo-amarelo-esc)"/>
+          <circle cx="333" cy="354" r="10" fill="url(#robo-amarelo-esc)"/>
+          <rect x="311" y="352" width="50" height="38" rx="12" fill="url(#robo-amarelo)"/>
+          <rect x="314" y="390" width="13" height="26" rx="6.5" fill="url(#robo-amarelo-esc)"/>
+          <rect x="329" y="392" width="13" height="28" rx="6.5" fill="url(#robo-amarelo-esc)"/>
+          <rect x="344" y="390" width="13" height="26" rx="6.5" fill="url(#robo-amarelo-esc)"/>
+        </g>
+
+        <!-- pescoço -->
+        <rect x="228" y="258" width="44" height="34" rx="9" fill="url(#robo-amarelo-esc)"/>
+
+        <!-- ============ cabeça do robô ============ -->
+        <g class="robo__cabeca">
+
+          <!-- antenas laterais de rádio, inclinadas para fora -->
+          <g class="robo__antena-lat robo__antena-lat--l">
+            <circle cx="172" cy="138" r="6" fill="#c97e14"/>
+            <path d="M 174 134 C 160 116 150 104 142 92" stroke="#c97e14" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <circle cx="140" cy="90" r="9" fill="#ffe08a"/>
+            <circle cx="140" cy="90" r="4" fill="#fff7d6"/>
+          </g>
+          <g class="robo__antena-lat robo__antena-lat--r">
+            <circle cx="328" cy="138" r="6" fill="#c97e14"/>
+            <path d="M 326 134 C 340 116 350 104 358 92" stroke="#c97e14" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <circle cx="360" cy="90" r="9" fill="#ffe08a"/>
+            <circle cx="360" cy="90" r="4" fill="#fff7d6"/>
+          </g>
+
+          <!-- antena do topo -->
+          <path d="M 250 120 L 250 82" stroke="#c97e14" stroke-width="6" stroke-linecap="round"/>
+          <circle class="robo__antena-luz" cx="250" cy="74" r="11" fill="#ffe08a"/>
+          <circle cx="250" cy="74" r="5" fill="#fff7d6"/>
+
+          <!-- crânio: monitor quadrado -->
+          <path d="M 150 144 Q 150 120 176 120 L 324 120 Q 350 120 350 144 L 350 240 Q 350 262 324 262 L 176 262 Q 150 262 150 240 Z" fill="url(#robo-amarelo)"/>
+          <rect x="168" y="130" width="164" height="14" rx="7" fill="#ffffff" opacity="0.2"/>
+          <path d="M 214 264 C 232 271 268 271 286 264" stroke="#c97e14" stroke-width="4" fill="none" opacity="0.6" stroke-linecap="round"/>
+
+          <!-- rosto só de traços azuis -->
+          <g class="robo__face">
+
+            <!-- olhos -->
+            <g class="robo__olho robo__olho--l">
+              <g class="robo__olho-inner">
+                <path d="M 187 164 Q 187 158 193 158 L 227 158 Q 233 158 233 164 L 233 216 Q 233 222 227 222 L 193 222 Q 187 222 187 216 Z" fill="none" stroke="#9fd8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </g>
+            <g class="robo__olho robo__olho--r">
+              <g class="robo__olho-inner">
+                <path d="M 267 164 Q 267 158 273 158 L 307 158 Q 313 158 313 164 L 313 216 Q 313 222 307 222 L 273 222 Q 267 222 267 216 Z" fill="none" stroke="#9fd8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </g>
+
+            <!-- nariz -->
+            <path class="robo__nariz" d="M 250 226 L 250 234" stroke="#9fd8ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+            <!-- sorriso -->
+            <g class="robo__boca">
+              <path d="M 232 244 Q 250 252 268 244"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="robo-bolha" id="robo-bolha" aria-hidden="true">
+      <p class="robo-bolha__texto" id="robo-bolha-texto"></p>
+    </div>
+    <p class="robo-cena__tag" id="robo-tag" aria-hidden="true">toque no robo</p>
+  </div>
+
+  <!-- Camada de partículas de efeito (bursts, confetes, estrelas) -->
+  <div class="fx-layer" id="fx-layer"></div>
+
+  <!-- Placeholder do player do YouTube (fica oculto fora da tela) -->
+  <div id="youtube-player" aria-hidden="true"></div>
+
+  <!-- ============ SEÇÕES ============ -->
+
+  <section class="section" id="sec-cartas" aria-hidden="true">
+    <button class="btn-voltar" data-voltar>‹ voltar</button>
+    <div class="sec-inner">
+      <h2 class="sec-titulo">Cartas</h2>
+      <p class="sec-sub">cartas que escrevi para você</p>
+      <div class="cartas-grid" id="cartas-grid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="sec-poemas" aria-hidden="true">
+    <button class="btn-voltar" data-voltar>‹ voltar</button>
+    <div class="sec-inner">
+      <h2 class="sec-titulo">Poemas</h2>
+      <p class="sec-sub">folhas que flutuam no espaço — toque numa para ler</p>
+      <div class="poemas-grid" id="poemas-grid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="sec-tempo" aria-hidden="true">
+    <button class="btn-voltar" data-voltar>‹ voltar</button>
+    <div class="sec-inner sec-inner--center">
+      <h2 class="sec-titulo">Nosso tempo</h2>
+      <p class="sec-sub">estamos juntos há</p>
+      <div class="contador">
+        <div class="contador__dias"><span id="c-dias">0</span><small>dias</small></div>
+        <div class="contador__detalhe" id="c-detalhe">00 horas • 00 minutos • 00 segundos</div>
+        <div class="contador__data" id="c-data"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sec-memorias" aria-hidden="true">
+    <button class="btn-voltar" data-voltar>‹ voltar</button>
+    <div class="sec-inner">
+      <h2 class="sec-titulo">Memórias</h2>
+      <p class="sec-sub">cada estrela guarda uma memória — toque numa</p>
+      <div class="memorias-sky" id="memorias-sky"></div>
+    </div>
+  </section>
+
+  <section class="section" id="sec-musica" aria-hidden="true">
+    <button class="btn-voltar" data-voltar>‹ voltar</button>
+    <div class="sec-inner sec-inner--center">
+      <h2 class="sec-titulo">Música</h2>
+      <p class="sec-sub">a trilha sonora do nosso universo</p>
+      <div class="player">
+        <div class="player__disc" id="disc"><span class="player__hole"></span></div>
+        <div class="player__info">
+          <div class="player__title" id="music-title">Nossa canção</div>
+          <div class="player__eq" id="music-eq"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <button class="player__btn" id="music-btn" aria-label="Tocar ou pausar">▶</button>
+      </div>
+      <p class="player__note" id="music-note"></p>
+      <div class="player__embed" id="music-embed"></div>
+    </div>
+  </section>
+
+  <section class="section" id="sec-surpresa" aria-hidden="true">
+    <button class="btn-voltar" data-voltar>‹ voltar</button>
+    <div class="sec-inner sec-inner--center">
+      <h2 class="sec-titulo">Surpresa</h2>
+      <div class="surpresa">
+        <p class="surpresa__msg" id="surpresa-msg"></p>
+        <div class="surpresa__sig">para você, com todo o universo</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Véu usado nas transições de viagem -->
+  <div class="veil" id="veil"></div>
+
+  <!-- Modal genérico (cartas / poemas / memórias) -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal__backdrop" id="modal-backdrop"></div>
+    <div class="modal__card" id="modal-card">
+      <button class="modal__close" id="modal-close" aria-label="Fechar">✕</button>
+      <h3 class="modal__titulo" id="modal-titulo"></h3>
+      <div class="modal__meta" id="modal-meta"></div>
+      <div class="modal__texto" id="modal-texto"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="script.js?v=12"></script>
+</body>
+</html>
